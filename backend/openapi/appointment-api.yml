@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: Patient Appointment API
+  version: 1.0.0
+paths:
+  /api/doctors:
+    get:
+      summary: List doctors
+      responses:
+        '200':
+          description: Doctors returned
+  /api/doctors/{doctorId}/slots:
+    get:
+      summary: List available appointment slots for a doctor
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200': { description: Slots returned }
+  /api/appointments:
+    post:
+      summary: Book an appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientName, patientEmail, doctorId, slotId]
+              properties:
+                patientName: { type: string }
+                patientEmail: { type: string, format: email }
+                doctorId: { type: integer }
+                slotId: { type: integer }
+      responses:
+        '201': { description: Appointment created }
+        '409': { description: Slot already booked }
+  /api/doctors/{doctorId}/appointments:
+    get:
+      summary: List appointments for a doctor
+      responses:
+        '200': { description: Appointments returned }
+  /api/appointments/{appointmentId}/status:
+    patch:
+      summary: Update appointment status
+      responses:
+        '200': { description: Status updated }
