@@ -26,4 +26,5 @@ public class AppointmentSlot {
     public LocalDateTime getEndTime() { return endTime; }
     public boolean isAvailable() { return available; }
     public void markBooked() { this.available = false; }
+    public void markAvailable() { this.available = true; }
 }

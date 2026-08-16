@@ -29,7 +29,15 @@ public class AppointmentService {
         LocalDateTime start = date.atStartOfDay();
         LocalDateTime end = date.plusDays(1).atStartOfDay();
         return slots.findByDoctorIdAndStartTimeBetweenAndAvailableTrue(doctorId, start, end).stream()
-                .map(s -> new SlotDto(s.getId(), s.getDoctor().getId(), s.getStartTime(), s.getEndTime()))
+                .map(s -> new SlotDto(s.getId(), s.getDoctor().getId(), s.getStartTime(), s.getEndTime(), s.isAvailable()))
+                .toList();
+    }
+
+    public List<SlotDto> slotsForDoctor(Long doctorId, LocalDate date) {
+        LocalDateTime start = date.atStartOfDay();
+        LocalDateTime end = date.plusDays(1).atStartOfDay();
+        return slots.findByDoctorIdAndStartTimeBetween(doctorId, start, end).stream()
+                .map(s -> new SlotDto(s.getId(), s.getDoctor().getId(), s.getStartTime(), s.getEndTime(), s.isAvailable()))
                 .toList();
     }
 
@@ -41,9 +49,16 @@ public class AppointmentService {
         if (!slot.getDoctor().getId().equals(doctor.getId())) throw new IllegalArgumentException("Slot does not belong to selected doctor");
 
         Patient patient = new Patient(request.patientName(), request.patientEmail());
-        slot.markBooked();
-        Appointment appointment = appointments.save(new Appointment(patient, doctor, slot));
+        Appointment appointment = appointments.findFirstByPatientEmailAndStatusOrderByCreatedAtDesc(request.patientEmail(), AppointmentStatus.SCHEDULED)
+                .map(existing -> moveExistingAppointment(existing, patient, doctor, slot))
+                .orElseGet(() -> createAppointment(patient, doctor, slot));
         return toDto(appointment);
+    }
+
+    public PatientSelectionDto currentSelection(String patientEmail) {
+        return appointments.findFirstByPatientEmailAndStatusOrderByCreatedAtDesc(patientEmail, AppointmentStatus.SCHEDULED)
+                .map(appointment -> new PatientSelectionDto(appointment.getId(), appointment.getDoctor().getId(), appointment.getSlot().getId()))
+                .orElse(null);
     }
 
     public List<AppointmentDto> appointmentsForDoctor(Long doctorId) {
@@ -59,6 +74,22 @@ public class AppointmentService {
 
     private AppointmentDto toDto(Appointment a) {
         return new AppointmentDto(a.getId(), a.getPatient().getName(), a.getPatient().getEmail(),
-                a.getDoctor().getId(), a.getDoctor().getName(), a.getSlot().getStartTime(), a.getSlot().getEndTime(), a.getStatus());
+                a.getDoctor().getId(), a.getDoctor().getName(), a.getSlot().getId(), a.getSlot().getStartTime(), a.getSlot().getEndTime(), a.getStatus());
+    }
+
+    private Appointment moveExistingAppointment(Appointment existing, Patient patient, Doctor doctor, AppointmentSlot nextSlot) {
+        AppointmentSlot previousSlot = existing.getSlot();
+        if (!previousSlot.getId().equals(nextSlot.getId())) {
+            if (!nextSlot.isAvailable()) throw new SlotAlreadyBookedException(nextSlot.getId());
+            previousSlot.markAvailable();
+            nextSlot.markBooked();
+        }
+        existing.reschedule(patient, doctor, nextSlot);
+        return appointments.save(existing);
+    }
+
+    private Appointment createAppointment(Patient patient, Doctor doctor, AppointmentSlot slot) {
+        slot.markBooked();
+        return appointments.save(new Appointment(patient, doctor, slot));
     }
 }

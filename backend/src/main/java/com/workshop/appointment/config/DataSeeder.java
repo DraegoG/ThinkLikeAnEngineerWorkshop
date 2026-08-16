@@ -17,10 +17,13 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        if (doctors.count() > 0 || slots.count() > 0) {
+            return;
+        }
         Doctor cardiologist = doctors.save(new Doctor("Dr. Ananya Sharma", "Cardiologist"));
         Doctor dermatologist = doctors.save(new Doctor("Dr. Kabir Mehta", "Dermatologist"));
         Doctor pediatrician = doctors.save(new Doctor("Dr. Meera Singh", "Pediatrician"));
-        LocalDate date = LocalDate.of(2026, 8, 20);
+        LocalDate date = LocalDate.now();
         createSlots(cardiologist, date);
         createSlots(dermatologist, date);
         createSlots(pediatrician, date);

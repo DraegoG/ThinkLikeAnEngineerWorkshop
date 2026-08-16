@@ -23,7 +23,12 @@ public class AppointmentController {
     @GetMapping("/doctors/{doctorId}/slots")
     public List<SlotDto> slots(@PathVariable Long doctorId,
                                @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return service.availableSlots(doctorId, date);
+        return service.slotsForDoctor(doctorId, date);
+    }
+
+    @GetMapping("/patients/current-selection")
+    public PatientSelectionDto currentSelection(@RequestParam String patientEmail) {
+        return service.currentSelection(patientEmail);
     }
 
     @PostMapping("/appointments")

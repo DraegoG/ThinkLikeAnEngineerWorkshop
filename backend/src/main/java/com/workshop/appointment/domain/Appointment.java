@@ -34,4 +34,10 @@ public class Appointment {
     public AppointmentStatus getStatus() { return status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void updateStatus(AppointmentStatus status) { this.status = status; }
+    public void reschedule(Patient patient, Doctor doctor, AppointmentSlot slot) {
+        this.patient = patient;
+        this.doctor = doctor;
+        this.slot = slot;
+        this.status = AppointmentStatus.SCHEDULED;
+    }
 }
